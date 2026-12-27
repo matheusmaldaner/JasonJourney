@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play Jason's Journey</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='4'%20fill='%2310b981'/%3E%3Ctext%20x='16'%20y='23'%20font-family='Arial,sans-serif'%20font-size='20'%20font-weight='bold'%20fill='%23fff'%20text-anchor='middle'%3EJ%3C/text%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: #14161a;
+    color: #e8eaed;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    background: #1c2026;
+    border-bottom: 1px solid #2b313a;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    color: #fff;
+    text-decoration: none;
+  }
+  .brand img { height: 22px; image-rendering: pixelated; }
+  .hud-stats {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+  .hearts { display: flex; align-items: center; gap: 3px; }
+  .hearts img { width: 18px; height: 18px; image-rendering: pixelated; }
+  .coin-stat { display: flex; align-items: center; gap: 5px; color: #fbbf24; font-weight: 700; }
+  .coin-stat img { width: 14px; height: 14px; image-rendering: pixelated; }
+  .controls-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn {
+    background: #272d36;
+    color: #e2e8f0;
+    border: 1px solid #39414e;
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .btn:hover { background: #333b47; border-color: #10b981; color: #fff; }
+  .btn.active { background: #10b981; border-color: #10b981; color: #052e16; }
+  .stage {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1b1d22;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    cursor: crosshair;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(14, 17, 22, 0.72);
+    backdrop-filter: blur(2px);
+    text-align: center;
+    padding: 20px;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 { font-size: 26px; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+  .overlay p { font-size: 14px; color: #cbd5e1; max-width: 440px; line-height: 1.5; }
+  .play-cta {
+    background: #10b981;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 26px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #047852;
+  }
+  .play-cta:hover { background: #059669; }
+  .play-cta:active { transform: translateY(2px); box-shadow: 0 1px 0 #047852; }
+  .hint-bar {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 18, 24, 0.78);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #cbd5e1;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .embed-hide { display: inline-flex; }
+  body.is-embed .embed-hide { display: none; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <a class="brand" href="../">
+      <img src="../game/chars/jason/idle/0.png" alt="">
+      <span>Jason's Journey</span>
+    </a>
+    <div class="hud-stats">
+      <div class="hearts" id="hud-hearts"></div>
+      <div class="coin-stat"><img src="../game/items/coin_f0.png" alt=""><span id="hud-coins">0</span></div>
+      <span id="hud-floor">FLOOR 1/6</span>
+      <span id="hud-enemies">FOES 0</span>
+    </div>
+    <div class="controls-bar">
+      <select id="floor-select" class="btn" aria-label="Select floor">
+        <option value="0">Floor 1 (Intro)</option>
+        <option value="1">Floor 2 (Dungeon)</option>
+        <option value="2">Floor 3 (Crypt)</option>
+        <option value="3">Floor 4 (Gauntlet)</option>
+        <option value="4">Floor 5 (Merchant)</option>
+        <option value="5">Floor 6 (Boss)</option>
+      </select>
+      <button id="btn-restart" class="btn" type="button">Restart</button>
+      <a class="btn embed-hide" href="../">← Project Page</a>
+    </div>
+  </div>
+  <div class="stage">
+    <canvas id="game"></canvas>
+    <div class="hint-bar">WASD / Arrows: Move · Click / Space: Shoot Bow · Ladder: Next Floor · R: Restart</div>
+    <div class="overlay" id="overlay">
+      <h2 id="ov-title">Jason's Journey</h2>
+      <p id="ov-desc">Climb the six floors of Century Tower, defeat the dungeon guardians with your bow, collect coins &amp; potions, and reach the exit ladder.</p>
+      <button id="ov-btn" class="play-cta" type="button">Play Century Tower</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  if (params.get('embed') === '1') document.body.classList.add('is-embed');
+  const autoStart = params.get('autostart') === '1';
+  const startFloor = Math.max(0, Math.min(5, parseInt(params.get('floor') || '0', 10) || 0));
+
+  const TILE = 48;
+  const WALL_TILES = new Set([7, 23, 24, 25]);
+  const ENEMY_TYPES = {
+    12: { key: 'imp', hp: 25, speed: 2.3, scale: 1.0, boss: false },
+    13: { key: 'skeleton', hp: 30, speed: 2.1, scale: 1.0, boss: false },
+    14: { key: 'goblin', hp: 35, speed: 2.5, scale: 1.0, boss: false },
+    15: { key: 'muddy', hp: 40, speed: 1.8, scale: 1.0, boss: false },
+    16: { key: 'tiny_zombie', hp: 25, speed: 2.6, scale: 1.0, boss: false },
+    17: { key: 'big_demon', hp: 220, speed: 2.1, scale: 1.9, boss: true },
+    18: { key: 'merchant', hp: 999, speed: 0, scale: 1.25, npc: true },
+  };
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ov-title');
+  const ovDesc = document.getElementById('ov-desc');
+  const ovBtn = document.getElementById('ov-btn');
+  const floorSelect = document.getElementById('floor-select');
+  const hudHearts = document.getElementById('hud-hearts');
+  const hudCoins = document.getElementById('hud-coins');
+  const hudFloor = document.getElementById('hud-floor');
+  const hudEnemies = document.getElementById('hud-enemies');
+
+  const imgs = {};
+  function loadImg(key, src) {
+    return new Promise((resolve) => {
+      const im = new Image();
+      im.onload = () => { imgs[key] = im; resolve(); };
+      im.onerror = () => resolve();
+      im.src = src;
+    });
+  }
+
+  let levels = [];
+  let levelIdx = startFloor;
+  let running = false;
+  let gameOver = false;
+  let victory = false;
+
+  const keys = {};
+  const mouse = { x: 480, y: 280, down: false };
+
+  let mapGrid = [];
+  let mapTiles = [];
+  let wallSet = new Set();
+  let ladder = null;
+  let player = null;
+  let enemies = [];
+  let items = [];
+  let arrows = [];
+  let fireballs = [];
+  let floats = [];
+  let camera = { x: 0, y: 0 };
+  let tick = 0;
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = Math.max(640, Math.floor(rect.width));
+    canvas.height = Math.max(380, Math.floor(rect.height));
+  }
+  window.addEventListener('resize', resize);
+
+  async function loadAllAssets() {
+    const jobs = [];
+    for (let t = 0; t <= 25; t++) jobs.push(loadImg('tile_' + t, `../game/tiles/${t}.png`));
+    for (let f = 0; f < 4; f++) jobs.push(loadImg('coin_' + f, `../game/items/coin_f${f}.png`));
+    jobs.push(loadImg('potion', '../game/items/potion_red.png'));
+    jobs.push(loadImg('bow', '../game/weapons/bow.png'));
+    jobs.push(loadImg('arrow', '../game/weapons/arrow.png'));
+    jobs.push(loadImg('fireball', '../game/weapons/fireball.png'));
+
+    const charFrames = {
+      jason: { idle: 4, run: 6 },
+      imp: { idle: 4, run: 4 },
+      skeleton: { idle: 4, run: 4 },
+      goblin: { idle: 4, run: 4 },
+      muddy: { idle: 4, run: 4 },
+      tiny_zombie: { idle: 4, run: 4 },
+      big_demon: { idle: 4, run: 4 },
+      merchant: { idle: 4, run: 0 },
+    };
+    for (const [ch, spec] of Object.entries(charFrames)) {
+      for (let i = 0; i < spec.idle; i++) jobs.push(loadImg(`${ch}_idle_${i}`, `../game/chars/${ch}/idle/${i}.png`));
+      for (let i = 0; i < spec.run; i++) jobs.push(loadImg(`${ch}_run_${i}`, `../game/chars/${ch}/run/${i}.png`));
+    }
+    const lvRes = await fetch('../game/levels.json');
+    levels = await lvRes.json();
+    await Promise.all(jobs);
+  }
+
+  function initLevel(idx, keepStats = false) {
+    levelIdx = idx;
+    floorSelect.value = String(idx);
+    const lv = levels[idx];
+    mapGrid = lv.grid;
+    mapTiles = [];
+    wallSet = new Set();
+    ladder = null;
+    enemies = [];
+    items = [];
+    arrows = [];
+    fireballs = [];
+    floats = [];
+
+    const prevHp = keepStats && player ? Math.min(100, player.hp + 20) : 100;
+    const prevCoins = keepStats && player ? player.coins : 0;
+    player = {
+      x: 200, y: 200, hp: prevHp, maxHp: 100, coins: prevCoins,
+      flip: false, moving: false, hitCooldown: 0, shootCooldown: 0,
+      w: 28, h: 32
+    };
+
+    for (let r = 0; r < mapGrid.length; r++) {
+      const row = mapGrid[r];
+      for (let c = 0; c < row.length; c++) {
+        const t = row[c];
+        if (t < 0) continue;
+        const wx = c * TILE + TILE / 2;
+        const wy = r * TILE + TILE / 2;
+        if (WALL_TILES.has(t)) {
+          wallSet.add(`${c},${r}`);
+          mapTiles.push({ c, r, t });
+        } else if (t === 8) {
+          ladder = { x: wx, y: wy, c, r };
+          mapTiles.push({ c, r, t: 8 });
+        } else if (t === 9) {
+          items.push({ type: 'coin', x: wx, y: wy, taken: false });
+          mapTiles.push({ c, r, t: 0 });
+        } else if (t === 10) {
+          items.push({ type: 'potion', x: wx, y: wy, cost: idx === 4 ? 3 : 0, taken: false });
+          mapTiles.push({ c, r, t: 0 });
+        } else if (t === 11) {
+          player.x = wx;
+          player.y = wy;
+          mapTiles.push({ c, r, t: 0 });
+        } else if (ENEMY_TYPES[t]) {
+          const spec = ENEMY_TYPES[t];
+          enemies.push({
+            ...spec,
+            x: wx, y: wy, maxHp: spec.hp,
+            flip: false, moving: false, alive: true,
+            hurtFlash: 0, fireCooldown: 90,
+            r: spec.boss ? 28 : 15
+          });
+          mapTiles.push({ c, r, t: 0 });
+        } else {
+          mapTiles.push({ c, r, t });
+        }
+      }
+    }
+
+    camera.x = player.x - canvas.width / 2;
+    camera.y = player.y - canvas.height / 2;
+    gameOver = false;
+    victory = false;
+    updateHud();
+  }
+
+  function isWallAt(wx, wy) {
+    const c = Math.floor(wx / TILE);
+    const r = Math.floor(wy / TILE);
+    return wallSet.has(`${c},${r}`);
+  }
+
+  function collidesWall(nx, ny, halfW, halfH) {
+    return (
+      isWallAt(nx - halfW, ny - halfH) ||
+      isWallAt(nx + halfW, ny - halfH) ||
+      isWallAt(nx - halfW, ny + halfH) ||
+      isWallAt(nx + halfW, ny + halfH)
+    );
+  }
+
+  function spawnFloat(x, y, text, color) {
+    floats.push({ x, y, text, color, life: 40 });
+  }
+
+  function updateHud() {
+    let heartsHtml = '';
+    for (let i = 0; i < 5; i++) {
+      const thresh = (i + 1) * 20;
+      const src = player.hp >= thresh ? '../game/items/heart_full.png'
+        : player.hp >= thresh - 10 ? '../game/items/heart_half.png'
+        : '../game/items/heart_empty.png';
+      heartsHtml += `<img src="${src}" alt="">`;
+    }
+    hudHearts.innerHTML = heartsHtml;
+    hudCoins.textContent = String(player.coins);
+    hudFloor.textContent = `FLOOR ${levelIdx + 1}/6`;
+    const activeFoes = enemies.filter(e => e.alive && !e.npc).length;
+    hudEnemies.textContent = `FOES ${activeFoes}`;
+  }
+
+  function shootArrow() {
+    if (!running || gameOver || player.shootCooldown > 0) return;
+    const worldMx = mouse.x + camera.x;
+    const worldMy = mouse.y + camera.y;
+    const angle = Math.atan2(worldMy - player.y, worldMx - player.x);
+    arrows.push({
+      x: player.x + Math.cos(angle) * 20,
+      y: player.y + Math.sin(angle) * 20,
+      vx: Math.cos(angle) * 10.5,
+      vy: Math.sin(angle) * 10.5,
+      angle,
+      life: 90
+    });
+    player.shootCooldown = 14;
+  }
+
+  function step() {
+    tick++;
+    if (!running || gameOver || victory) return;
+
+    let dx = 0, dy = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
+    if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+    const speed = 4.6;
+    player.moving = dx !== 0 || dy !== 0;
+
+    if (!collidesWall(player.x + dx * speed, player.y, 12, 13)) player.x += dx * speed;
+    if (!collidesWall(player.x, player.y + dy * speed, 12, 13)) player.y += dy * speed;
+
+    const worldMx = mouse.x + camera.x;
+    player.flip = worldMx < player.x;
+
+    if (player.hitCooldown > 0) player.hitCooldown--;
+    if (player.shootCooldown > 0) player.shootCooldown--;
+    if (mouse.down || keys['Space']) shootArrow();
+
+    // Smooth camera
+    const targetCx = player.x - canvas.width / 2;
+    const targetCy = player.y - canvas.height / 2;
+    camera.x += (targetCx - camera.x) * 0.14;
+    camera.y += (targetCy - camera.y) * 0.14;
+
+    // Arrows
+    for (let i = arrows.length - 1; i >= 0; i--) {
+      const a = arrows[i];
+      a.x += a.vx;
+      a.y += a.vy;
+      a.life--;
+      if (a.life <= 0 || isWallAt(a.x, a.y)) {
+        arrows.splice(i, 1);
+        continue;
+      }
+      for (const e of enemies) {
+        if (!e.alive || e.npc) continue;
+        const dist = Math.hypot(a.x - e.x, a.y - e.y);
+        if (dist < e.r + 10) {
+          const dmg = 10 + Math.floor(Math.random() * 6);
+          e.hp -= dmg;
+          e.hurtFlash = 10;
+          spawnFloat(e.x, e.y - 24, `-${dmg}`, '#f87171');
+          arrows.splice(i, 1);
+          if (e.hp <= 0) {
+            e.alive = false;
+            items.push({ type: 'coin', x: e.x, y: e.y, taken: false });
+            updateHud();
+          }
+          break;
+        }
+      }
+    }
+
+    // Boss fireballs
+    for (let i = fireballs.length - 1; i >= 0; i--) {
+      const fb = fireballs[i];
+      fb.x += fb.vx;
+      fb.y += fb.vy;
+      fb.life--;
+      if (fb.life <= 0 || isWallAt(fb.x, fb.y)) {
+        fireballs.splice(i, 1);
+        continue;
+      }
+      if (Math.hypot(fb.x - player.x, fb.y - player.y) < 22 && player.hitCooldown === 0) {
+        player.hp = Math.max(0, player.hp - 15);
+        player.hitCooldown = 45;
+        spawnFloat(player.x, player.y - 24, '-15', '#fb923c');
+        fireballs.splice(i, 1);
+        updateHud();
+      }
+    }
+
+    // Enemies AI
+    for (const e of enemies) {
+      if (!e.alive || e.npc) continue;
+      if (e.hurtFlash > 0) e.hurtFlash--;
+      const dist = Math.hypot(player.x - e.x, player.y - e.y);
+      if (dist < 420 && dist > 10) {
+        const vx = ((player.x - e.x) / dist) * e.speed;
+        const vy = ((player.y - e.y) / dist) * e.speed;
+        e.moving = true;
+        e.flip = vx < 0;
+        if (!collidesWall(e.x + vx, e.y, e.r * 0.7, e.r * 0.7)) e.x += vx;
+        if (!collidesWall(e.x, e.y + vy, e.r * 0.7, e.r * 0.7)) e.y += vy;
+      } else {
+        e.moving = false;
+      }
+      if (e.boss && dist < 520) {
+        e.fireCooldown--;
+        if (e.fireCooldown <= 0) {
+          const ang = Math.atan2(player.y - e.y, player.x - e.x);
+          fireballs.push({ x: e.x, y: e.y, vx: Math.cos(ang) * 5.2, vy: Math.sin(ang) * 5.2, life: 140 });
+          e.fireCooldown = 75;
+        }
+      }
+      if (dist < e.r + 15 && player.hitCooldown === 0) {
+        const dmg = e.boss ? 20 : 10;
+        player.hp = Math.max(0, player.hp - dmg);
+        player.hitCooldown = 50;
+        spawnFloat(player.x, player.y - 26, `-${dmg}`, '#ef4444');
+        updateHud();
+      }
+    }
+
+    // Items
+    for (const it of items) {
+      if (it.taken) continue;
+      if (Math.hypot(player.x - it.x, player.y - it.y) < 28) {
+        if (it.type === 'coin') {
+          it.taken = true;
+          player.coins++;
+          spawnFloat(it.x, it.y - 18, '+1', '#fbbf24');
+          updateHud();
+        } else if (it.type === 'potion' && player.hp < player.maxHp) {
+          if (it.cost > 0 && player.coins < it.cost) continue;
+          it.taken = true;
+          if (it.cost > 0) player.coins -= it.cost;
+          player.hp = Math.min(player.maxHp, player.hp + 25);
+          spawnFloat(it.x, it.y - 18, '+25 HP', '#34d399');
+          updateHud();
+        }
+      }
+    }
+
+    // Exit ladder
+    if (ladder && Math.hypot(player.x - ladder.x, player.y - ladder.y) < 28) {
+      if (levelIdx < levels.length - 1) {
+        initLevel(levelIdx + 1, true);
+        spawnFloat(player.x, player.y - 32, `FLOOR ${levelIdx + 1}`, '#34d399');
+      } else {
+        victory = true;
+        ovTitle.textContent = 'Century Tower Conquered!';
+        ovDesc.textContent = `You solved the Ultimate Equation with ${player.coins} coins collected and ${player.hp} HP remaining.`;
+        ovBtn.textContent = 'Play Again';
+        overlay.classList.remove('hidden');
+      }
+    }
+
+    if (player.hp <= 0) {
+      gameOver = true;
+      ovTitle.textContent = 'Defeated in Century Tower';
+      ovDesc.textContent = `Fell on Floor ${levelIdx + 1} with ${player.coins} coins. Try again!`;
+      ovBtn.textContent = 'Retry Floor';
+      overlay.classList.remove('hidden');
+    }
+
+    for (let i = floats.length - 1; i >= 0; i--) {
+      floats[i].y -= 0.7;
+      floats[i].life--;
+      if (floats[i].life <= 0) floats.splice(i, 1);
+    }
+  }
+
+  function drawSprite(img, cx, cy, scale, flip = false, rot = 0) {
+    if (!img) return;
+    ctx.save();
+    ctx.translate(Math.round(cx - camera.x), Math.round(cy - camera.y));
+    if (rot) ctx.rotate(rot);
+    if (flip) ctx.scale(-1, 1);
+    const w = img.width * scale;
+    const h = img.height * scale;
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#1b1d22';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Draw visible tiles
+    for (const tile of mapTiles) {
+      const sx = Math.round(tile.c * TILE - camera.x);
+      const sy = Math.round(tile.r * TILE - camera.y);
+      if (sx < -TILE || sy < -TILE || sx > canvas.width + TILE || sy > canvas.height + TILE) continue;
+      const im = imgs['tile_' + tile.t] || imgs['tile_0'];
+      if (im) ctx.drawImage(im, sx, sy, TILE, TILE);
+    }
+
+    // Subtle glow on exit ladder
+    if (ladder) {
+      const lx = Math.round(ladder.x - camera.x);
+      const ly = Math.round(ladder.y - camera.y);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(lx - 22, ly - 22, 44, 44);
+      ctx.restore();
+    }
+
+    // Items
+    const coinFrame = Math.floor(tick / 8) % 4;
+    for (const it of items) {
+      if (it.taken) continue;
+      if (it.type === 'coin') {
+        drawSprite(imgs['coin_' + coinFrame], it.x, it.y, 2.5);
+      } else {
+        drawSprite(imgs['potion'], it.x, it.y, 2.5);
+        if (it.cost > 0) {
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 11px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${it.cost}c`, it.x - camera.x, it.y - camera.y - 20);
+        }
+      }
+    }
+
+    // Enemies
+    for (const e of enemies) {
+      if (!e.alive) continue;
+      const anim = e.moving && !e.npc ? 'run' : 'idle';
+      const frame = Math.floor(tick / 8) % 4;
+      const im = imgs[`${e.key}_${anim}_${frame}`] || imgs[`${e.key}_idle_0`];
+      ctx.save();
+      if (e.hurtFlash > 0) ctx.globalAlpha = 0.55;
+      drawSprite(im, e.x, e.y, 2.8 * e.scale, e.flip);
+      ctx.restore();
+      if (!e.npc && e.hp < e.maxHp) {
+        const bw = e.boss ? 64 : 32;
+        const bx = e.x - camera.x - bw / 2;
+        const by = e.y - camera.y - (e.boss ? 48 : 26);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(bx, by, bw, 5);
+        ctx.fillStyle = e.boss ? '#f43f5e' : '#ef4444';
+        ctx.fillRect(bx, by, bw * Math.max(0, e.hp / e.maxHp), 5);
+      }
+      if (e.npc) {
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('MERCHANT (3c Potion)', e.x - camera.x, e.y - camera.y - 36);
+      }
+    }
+
+    // Player
+    if (player) {
+      const anim = player.moving ? 'run' : 'idle';
+      const count = player.moving ? 6 : 4;
+      const frame = Math.floor(tick / 6) % count;
+      const pim = imgs[`jason_${anim}_${frame}`];
+      ctx.save();
+      if (player.hitCooldown > 0 && Math.floor(tick / 4) % 2 === 0) ctx.globalAlpha = 0.45;
+      drawSprite(pim, player.x, player.y, 2.8, player.flip);
+      ctx.restore();
+
+      // Aimed bow
+      const ang = Math.atan2(mouse.y + camera.y - player.y, mouse.x + camera.x - player.x);
+      drawSprite(imgs['bow'], player.x + Math.cos(ang) * 14, player.y + Math.sin(ang) * 14, 1.35, false, ang);
+    }
+
+    // Projectiles
+    for (const a of arrows) drawSprite(imgs['arrow'], a.x, a.y, 1.5, false, a.angle + Math.PI / 2);
+    for (const fb of fireballs) drawSprite(imgs['fireball'], fb.x, fb.y, 0.9);
+
+    // Floating numbers
+    ctx.font = 'bold 13px monospace';
+    ctx.textAlign = 'center';
+    for (const f of floats) {
+      ctx.globalAlpha = Math.min(1, f.life / 20);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x - camera.x, f.y - camera.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function loop() {
+    step();
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    keys[e.code] = true;
+    if (e.code === 'KeyR' && running) {
+      overlay.classList.add('hidden');
+      initLevel(levelIdx, false);
+    }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  canvas.addEventListener('mousemove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = ((e.clientX - r.left) / r.width) * canvas.width;
+    mouse.y = ((e.clientY - r.top) / r.height) * canvas.height;
+  });
+  canvas.addEventListener('mousedown', () => { mouse.down = true; shootArrow(); });
+  window.addEventListener('mouseup', () => { mouse.down = false; });
+
+  ovBtn.addEventListener('click', () => {
+    overlay.classList.add('hidden');
+    if (victory) initLevel(0, false);
+    else if (gameOver) initLevel(levelIdx, false);
+    running = true;
+  });
+
+  document.getElementById('btn-restart').addEventListener('click', () => {
+    overlay.classList.add('hidden');
+    initLevel(levelIdx, false);
+    running = true;
+  });
+
+  floorSelect.addEventListener('change', () => {
+    overlay.classList.add('hidden');
+    initLevel(parseInt(floorSelect.value, 10), false);
+    running = true;
+  });
+
+  (async () => {
+    resize();
+    await loadAllAssets();
+    initLevel(startFloor, false);
+    if (autoStart) {
+      overlay.classList.add('hidden');
+      running = true;
+    }
+    loop();
+  })();
+})();
+</script>
+</body>
+</html>
